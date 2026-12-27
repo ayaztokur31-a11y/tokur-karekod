@@ -1,0 +1,212 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOKUR KAREKOD</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #101827;
+  color: white;
+  text-align: center;
+}
+
+header {
+  background: #087cf0;
+  padding: 25px;
+}
+
+h1 { margin: 0; }
+
+.container {
+  max-width: 450px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+#reader {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+button, .file {
+  display: block;
+  width: 100%;
+  padding: 15px;
+  margin: 10px 0;
+  border: 0;
+  border-radius: 10px;
+  background: #087cf0;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.stop { background: #e53935; }
+.file { background: #673ab7; }
+
+#result {
+  background: #1d293b;
+  padding: 18px;
+  border-radius: 12px;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+
+#resultText { color: #58b5ff; }
+
+footer {
+  padding: 20px;
+  color: #aaa;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>📷 TOKUR KAREKOD</h1>
+<p>Hızlı ve kolay karekod okuyucu</p>
+</header>
+
+<div class="container">
+
+<h3>Kamerayla Karekod Tara</h3>
+
+<div id="reader"></div>
+
+<button onclick="startCamera()">📷 Kamerayı Aç</button>
+
+<button class="stop" onclick="stopCamera()">
+Kamerayı Kapat
+</button>
+
+<label class="file">
+🖼️ Resimden Karekod Oku
+<input type="file" accept="image/*"
+id="imageFile" hidden onchange="scanImage(event)">
+</label>
+
+<div id="result">
+<h3>Okunan Karekod</h3>
+<p id="resultText">Henüz karekod okunmadı.</p>
+
+<button onclick="copyResult()">📋 Kopyala</button>
+<button onclick="openResult()">🔗 Bağlantıyı Aç</button>
+</div>
+
+</div>
+
+<footer>
+TOKUR KAREKOD © 2026
+</footer>
+
+<script>
+let scanner = null;
+let cameraRunning = false;
+let lastResult = "";
+
+function showResult(text) {
+  lastResult = text;
+  document.getElementById("resultText").textContent = text;
+}
+
+async function startCamera() {
+  if (cameraRunning) return;
+
+  try {
+    scanner = new Html5Qrcode("reader");
+
+    await scanner.start(
+      { facingMode: "environment" },
+      {
+        fps: 10,
+        qrbox: { width: 230, height: 230 }
+      },
+      (text) => showResult(text),
+      () => {}
+    );
+
+    cameraRunning = true;
+
+  } catch (error) {
+    scanner = null;
+    alert("Kamera izni ver veya HTTPS üzerinden aç.");
+  }
+}
+
+async function stopCamera() {
+  if (scanner && cameraRunning) {
+    try {
+      await scanner.stop();
+      scanner.clear();
+    } catch (error) {}
+
+    scanner = null;
+    cameraRunning = false;
+  }
+}
+
+async function scanImage(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  let reader = new Html5Qrcode("reader");
+
+  try {
+    if (cameraRunning) await stopCamera();
+
+    const result = await reader.scanFile(file, true);
+    showResult(result);
+
+  } catch (error) {
+    alert("Resimde karekod bulunamadı.");
+  } finally {
+    try { reader.clear(); } catch (error) {}
+    event.target.value = "";
+  }
+}
+
+async function copyResult() {
+  if (!lastResult) {
+    alert("Önce karekod okut.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(lastResult);
+    alert("Kopyalandı!");
+  } catch (error) {
+    alert("Kopyalama başarısız.");
+  }
+}
+
+function openResult() {
+  if (!lastResult) {
+    alert("Önce karekod okut.");
+    return;
+  }
+
+  try {
+    const url = new URL(lastResult);
+
+    if (url.protocol === "https:" || url.protocol === "http:") {
+      window.open(url.href, "_blank", "noopener,noreferrer");
+    } else {
+      alert("Bu bir internet bağlantısı değil.");
+    }
+  } catch (error) {
+    alert("Okunan içerik bir bağlantı değil.");
+  }
+}
+</script>
+
+</body>
+</html>
